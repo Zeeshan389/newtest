@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Security Alert</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:#000; font-family:Arial,Helvetica,sans-serif; }
+#overlay {
+  position:fixed; top:0; left:0; width:100vw; height:100vh;
+  z-index:9999999; background:#000; display:flex;
+  align-items:center; justify-content:center; cursor:none;
+}
+#overlay canvas { position:absolute; top:0; left:0; width:100%; height:100%; }
+#msg {
+  position:relative; z-index:10; color:#ff0000; font-size:3vw;
+  text-align:center; text-shadow:0 0 20px #ff0000,0 0 40px #ff0000;
+  animation:flicker 0.1s infinite alternate;
+  user-select:none; pointer-events:none;
+}
+@keyframes flicker { 0%{opacity:1} 100%{opacity:0.7} }
+#clickBait {
+  position:fixed; top:0; left:0; width:100vw; height:100vh;
+  z-index:10000000; background:transparent; border:none; cursor:default;
+}
+</style>
+</head>
+<body>
+<div id="overlay">
+  <canvas id="glitch"></canvas>
+  <div id="msg">⚠ SECURITY BREACH DETECTED ⚠<br><span style="font-size:1.5vw;color:#fff;">YOUR SYSTEM HAS BEEN COMPROMISED</span></div>
+</div>
+<button id="clickBait"></button>
+<script>
+(function(){
+  'use strict';
+  const overlay=document.getElementById('overlay');
+  const bait=document.getElementById('clickBait');
+  const canvas=document.getElementById('glitch');
+  const ctx=canvas.getContext('2d');
+  function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  function drawGlitch(){
+    if(Math.random()<0.3){
+      ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(let i=0;i<5;i++){
+        const y=Math.random()*canvas.height,h=2+Math.random()*8;
+        ctx.fillStyle=`rgb(${Math.floor(Math.random()*256)},0,0)`;
+        ctx.fillRect(0,y,canvas.width,h);
+      }
+      if(Math.random()<0.2){
+        const y2=Math.random()*canvas.height;
+        ctx.fillStyle=Math.random()<0.5?'rgba(0,255,0,0.1)':'rgba(255,0,255,0.1)';
+        ctx.fillRect(Math.random()*100,y2,canvas.width,2+Math.random()*4);
+      }
+    }else{ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);}
+  }
+  setInterval(drawGlitch,50);
+  function goFullscreen(){
+    const el=document.documentElement;
+    [(e)=>e.requestFullscreen(),(e)=>e.webkitRequestFullscreen(),(e)=>e.msRequestFullscreen(),(e)=>e.mozRequestFullScreen()].forEach(fn=>{try{fn();}catch(e){}});
+  }
+  goFullscreen();
+  document.addEventListener('click',goFullscreen);
+  document.addEventListener('touchstart',goFullscreen);
+  document.addEventListener('keydown',goFullscreen);
+  document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&!document.webkitFullscreenElement)setTimeout(goFullscreen,50);});
+  document.addEventListener('webkitfullscreenchange',function(){if(!document.fullscreenElement&&!document.webkitFullscreenElement)setTimeout(goFullscreen,50);});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'||e.key==='F11'||e.keyCode===27||e.keyCode===122){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
+    if((e.ctrlKey&&(e.key==='w'||e.key==='W'||e.key==='q'||e.key==='Q'||e.key==='r'||e.key==='R'))||(e.altKey&&(e.key==='F4'||e.keyCode===115))||(e.metaKey&&(e.key==='w'||e.key==='q'))){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
+    if(e.key==='F5'||(e.ctrlKey&&e.key==='r')||(e.metaKey&&e.key==='r'))e.preventDefault();
+    return false;
+  },true);
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('selectstart',e=>e.preventDefault());
+  document.addEventListener('dragstart',e=>e.preventDefault());
+  window.addEventListener('beforeunload',e=>{e.preventDefault();e.returnValue='';});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='F12'||e.keyCode===123)e.preventDefault();
+    if(e.ctrlKey&&e.shiftKey&&(e.key==='I'||e.key==='i'||e.key==='J'||e.key==='j'||e.key==='C'||e.key==='c'))e.preventDefault();
+  },true);
+  setInterval(function(){const start=performance.now();debugger;const end=performance.now();if(end-start>100){document.body.innerHTML='';while(true){}}},1000);
+  const audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  function createOsc(freq,type,gainVal){const osc=audioCtx.createOscillator();const gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.value=gainVal;osc.connect(gain);gain.connect(audioCtx.destination);osc.start();return{osc,gain};}
+  let audioElements=[];
+  function initAudio(){
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    createOsc(880,'square',0.3);createOsc(1760,'square',0.3);createOsc(440,'sawtooth',0.2);createOsc(1320,'triangle',0.25);
+    const osc2=audioCtx.createOscillator();const g2=audioCtx.createGain();osc2.type='sawtooth';g2.gain.value=0.4;osc2.connect(g2);g2.connect(audioCtx.destination);osc2.start();
+    let f=300;setInterval(function(){f=f<500?800:300;osc2.frequency.exponentialRampToValueAtTime(f,audioCtx.currentTime+0.5);},500);
+    ['https://www.freesoundslibrary.com/wp-content/uploads/2019/08/loud-alarm-tone.mp3','http://soundbible.com/grab.php?id=888&type=mp3'].forEach(src=>{
+      const a=new Audio();a.src=src;a.loop=true;a.volume=1.0;a.crossOrigin='anonymous';a.preload='auto';a.play().catch(e=>{});audioElements.push(a);
+    });
+    try{
+      const sr=44100,buf=audioCtx.createBuffer(1,sr,sr),d=buf.getChannelData(0);
+      for(let i=0;i<sr;i++)d[i]=Math.sin(2*Math.PI*800*i/sr)>0?0.8:-0.8;
+      const s=audioCtx.createBufferSource();s.buffer=buf;s.loop=true;const gn=audioCtx.createGain();gn.gain.value=0.5;s.connect(gn);gn.connect(audioCtx.destination);s.start();
+    }catch(e){}
+  }
+  let unleashed=false;
+  function unleash(){
+    if(unleashed)return;unleashed=true;
+    initAudio();goFullscreen();bait.style.display='none';
+    window.addEventListener('popstate',e=>{e.preventDefault();history.pushState(null,null,location.href);});
+    history.pushState(null,null,location.href);
+    window.addEventListener('popstate',function(){history.pushState(null,null,location.href);});
+  }
+  bait.addEventListener('click',unleash);
+  bait.addEventListener('touchstart',unleash);
+  document.addEventListener('keydown',function(){if(!unleashed)unleash();},{once:true});
+  setTimeout(function(){if(!unleashed)unleash();},3000);
+  history.pushState(null,null,location.href);
+  window.addEventListener('popstate',e=>{history.pushState(null,null,location.href);});
+  window.addEventListener('hashchange',e=>{e.preventDefault();history.pushState(null,null,location.href);});
+})();
+</script>
+</body>
+</html>
